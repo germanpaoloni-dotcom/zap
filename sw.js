@@ -1,6 +1,6 @@
 // Guarda la app en el celu para que abra rápido y funcione con poca señal.
 // Muestra lo guardado y en segundo plano busca la versión nueva.
-const VERSION = 'zap-v3';
+const VERSION = 'zap-v4';
 const BASE = [
   './', './index.html', './app.js', './firebase-config.js', './datos.json', './manifest.webmanifest',
   './icons/logo-horizontal.svg', './icons/icon-192.png', './icons/icon-512.png',

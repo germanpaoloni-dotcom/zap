@@ -294,14 +294,6 @@ function pintarDatos() {
 }
 fetch('datos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { JSON_ = j; recomponer(); }).catch(() => {});
 
-// ---------- invitar ----------
-$('#btn-invitar').addEventListener('click', async () => {
-  const url = location.origin + location.pathname;
-  const txt = `¡Vení a entrenar con ZAP Runners! Lunes, martes y jueves a las 20:00 en la pista de Palpalá. La primera clase es gratis y si venís conmigo pagás la mitad el primer mes ⚡`;
-  if (navigator.share) { try { await navigator.share({ title: 'ZAP Runners', text: txt, url }); } catch (e) {} }
-  else location.href = `https://wa.me/?text=${encodeURIComponent(txt + ' ' + url)}`;
-});
-
 // ---------- panel de la coach ----------
 let panelEditando = false;
 const P = { voy: [], fuiMes: [], pagos: [], usuarios: [] };
