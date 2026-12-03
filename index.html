@@ -96,10 +96,17 @@ nav button[aria-current="page"]{color:var(--lima)}
 .hoja .caja{background:var(--negro-2);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:22px var(--pad) calc(22px + var(--safe-b));border-top:1px solid var(--negro-3)}
 input[type=text]{width:100%;padding:14px;border-radius:12px;border:1.5px solid var(--negro-3);background:var(--negro);color:var(--crema);font:16px system-ui,sans-serif;margin:12px 0}
 input[type=text]:focus{outline:2px solid var(--lima);border-color:transparent}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--lima);color:var(--negro);padding:12px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;z-index:12;pointer-events:none;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--lima);color:var(--negro);padding:12px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;z-index:12;pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center}
 .toast.ver{opacity:1;transform:translateX(-50%)}
 .pie{text-align:center;color:var(--gris);font-size:12px;margin:24px 0 8px}
 .oculto{display:none!important}
+.semsel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px}
+.semsel button{appearance:none;flex:none;border:1.5px solid var(--negro-3);background:var(--negro);color:var(--crema);border-radius:12px;padding:9px 12px;font:700 13px "SairaBold",sans-serif;letter-spacing:.04em;cursor:pointer;text-align:left;line-height:1.25}
+.semsel button small{display:block;font:500 12px system-ui,sans-serif;color:var(--gris);letter-spacing:0}
+.semsel button[aria-pressed="true"]{background:var(--lima);color:var(--negro);border-color:var(--lima)}
+.semsel button[aria-pressed="true"] small{color:rgba(17,17,17,.7)}
+.semsel .punto{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lima);margin-left:6px;vertical-align:middle}
+.semsel button[aria-pressed="true"] .punto{background:var(--negro)}
 #login{display:none;min-height:100dvh;padding:calc(40px + var(--safe-t)) var(--pad) calc(30px + var(--safe-b));max-width:460px;margin:0 auto;flex-direction:column;justify-content:center}
 body.sin-sesion #login{display:flex}
 body.sin-sesion header,body.sin-sesion main,body.sin-sesion nav{display:none}
@@ -219,7 +226,8 @@ label.etiqueta{display:block;margin-top:12px}
   <!-- PLAN -->
   <section class="vista" id="v-plan" aria-label="Plan de la semana">
     <div class="etiqueta" style="margin:4px 0 6px">Plan de la semana</div>
-    <h2 style="font-size:28px;margin-bottom:16px" id="semana"></h2>
+    <h2 style="font-size:28px;margin-bottom:12px" id="semana"></h2>
+    <div class="semsel" id="semsel"></div>
     <div id="plan"></div>
     <p class="pie">El plan lo arma Fabi. Cada uno lo hace a su ritmo.</p>
   </section>
@@ -294,13 +302,17 @@ label.etiqueta{display:block;margin-top:12px}
       <ul class="lista" id="p-pagos"></ul>
     </div>
     <div class="card">
-      <div class="etiqueta">Aviso y plan de la semana</div>
-      <label class="etiqueta" for="e-aviso">Aviso (aparece en Inicio)</label>
-      <textarea id="e-aviso"></textarea>
-      <label class="etiqueta" for="e-semana">Título de la semana</label>
-      <input type="text" id="e-semana">
+      <div class="etiqueta">Aviso del día</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Aparece arriba de todo en Inicio. Dejalo vacío para sacarlo.</p>
+      <textarea id="e-aviso" aria-label="Aviso"></textarea>
+      <div class="botones"><button class="btn lima" id="btn-guardar-aviso">Guardar aviso</button></div>
+    </div>
+    <div class="card" id="card-semanas">
+      <div class="etiqueta">Entrenamientos de las semanas</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Elegí la semana, escribí qué se hace cada día y guardá. Podés dejar cargadas varias semanas.</p>
+      <div class="semsel" id="e-semsel"></div>
       <div id="e-plan"></div>
-      <div class="botones"><button class="btn lima" id="btn-guardar-plan">Guardar cambios</button></div>
+      <div class="botones"><button class="btn lima" id="btn-guardar-plan">Guardar esta semana</button></div>
     </div>
   </section>
 </main>

@@ -75,6 +75,21 @@ function textoFalta(m) {
   const dias = Math.round(m / 1440);
   return `Faltan ${dias} día${dias > 1 ? 's' : ''}`;
 }
+// Semanas: se identifican por la fecha del lunes (AAAA-MM-DD).
+const DIAS_PLAN = [['Lunes', 0], ['Martes', 1], ['Jueves', 3]];
+function lunesDe(fecha) { const d = new Date(fecha + 'T12:00:00Z'); return sumarDias(fecha, -((d.getUTCDay() + 6) % 7)); }
+// De viernes a domingo, la semana que importa es la que viene.
+function semanaActual() { const a = ahora(); return [5, 6, 0].includes(a.dia) ? sumarDias(lunesDe(a.fecha), 7) : lunesDe(a.fecha); }
+const diaMes = f => `${+f.slice(8, 10)}/${+f.slice(5, 7)}`;
+function tituloSemana(l) {
+  const j = sumarDias(l, 3), m1 = MESES[+l.slice(5, 7) - 1], m2 = MESES[+j.slice(5, 7) - 1];
+  return m1 === m2 ? `Semana del ${+l.slice(8, 10)} al ${+j.slice(8, 10)} de ${m1}` : `Semana del ${+l.slice(8, 10)} de ${m1} al ${+j.slice(8, 10)} de ${m2}`;
+}
+function nombreSemana(l) {
+  const k = Math.round((new Date(l + 'T12:00:00Z') - new Date(lunesDe(ahora().fecha) + 'T12:00:00Z')) / 6048e5);
+  return k === 0 ? 'Esta semana' : k === 1 ? 'Próxima semana' : k === -1 ? 'Semana pasada' : `En ${k} semanas`;
+}
+const planDe = l => (D.semanas && D.semanas[l]) || null;
 const cuandoTxt = p => p.i === 0 ? 'hoy' : p.i === 1 ? 'mañana' : `el ${NOMBRES[p.d].toLowerCase()}`;
 
 // ---------- utilidades ----------
@@ -251,6 +266,36 @@ $('#btn-pague').addEventListener('click', async () => {
   } catch (err) { fallo(err); }
 });
 
+// ---------- plan (lo ve el corredor) ----------
+let semVer = null;
+function botonesSemana(cont, sel, lista, alElegir) {
+  cont.innerHTML = lista.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === sel}">${nombreSemana(l)}${planDe(l) && planDe(l).length ? '<span class="punto"></span>' : ''}<small>${diaMes(l)} al ${diaMes(sumarDias(l, 3))}</small></button>`).join('');
+  cont.onclick = e => { const b = e.target.closest('button[data-l]'); if (b) alElegir(b.dataset.l); };
+}
+function pintarPlan() {
+  const base = semanaActual();
+  if (!semVer) semVer = base;
+  // El corredor ve esta semana y las que Fabi ya dejó cargadas (hasta 4 adelante).
+  const lista = [0, 1, 2, 3].map(k => sumarDias(base, 7 * k)).filter((l, i) => i === 0 || (planDe(l) && planDe(l).length));
+  if (!lista.includes(semVer)) semVer = base;
+  botonesSemana($('#semsel'), semVer, lista, l => { semVer = l; pintarPlan(); });
+  $('#semsel').classList.toggle('oculto', lista.length < 2);
+  $('#semana').textContent = tituloSemana(semVer);
+  const hoy = ahora().fecha, plan = $('#plan'); plan.innerHTML = '';
+  const dias = planDe(semVer) || (semVer === base && !D.semanas && D.plan && D.plan.length ? D.plan : []);
+  if (!dias.length) { plan.innerHTML = '<div class="card"><p style="margin:0;color:#cfcfcb">Fabi todavía no cargó el plan de esta semana. Mientras tanto, ¡nos vemos en la pista a las 20:00! ⚡</p></div>'; return; }
+  dias.forEach(p => {
+    const off = (DIAS_PLAN.find(d => d[0] === p.dia) || [0, 0])[1], fecha = sumarDias(semVer, off), esHoy = fecha === hoy;
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<div class="plan-dia${esHoy ? ' hoy' : ''}"><div class="etiqueta"></div><h3></h3><p></p></div>`;
+    c.querySelector('.etiqueta').textContent = `${p.dia} ${diaMes(fecha)} · 20:00`;
+    if (esHoy) c.querySelector('.etiqueta').insertAdjacentHTML('beforeend', '<span class="chip">Hoy</span>');
+    c.querySelector('h3').textContent = p.titulo || '';
+    c.querySelector('p').textContent = p.detalle || '';
+    plan.appendChild(c);
+  });
+}
+
 // ---------- datos (plan, aviso, cuota) ----------
 function pintarDatos() {
   const a = ahora();
@@ -258,18 +303,7 @@ function pintarDatos() {
   $('#card-aviso').classList.toggle('oculto', !D.aviso);
   $('#lugar').textContent = D.lugar;
   $('#btn-mapa').href = D.mapa;
-  $('#semana').textContent = D.semana || 'Esta semana';
-  const plan = $('#plan'); plan.innerHTML = '';
-  (D.plan || []).forEach(p => {
-    const esHoy = p.dia && p.dia.toLowerCase() === NOMBRES[a.dia].toLowerCase();
-    const c = document.createElement('div'); c.className = 'card';
-    c.innerHTML = `<div class="plan-dia${esHoy ? ' hoy' : ''}"><div class="etiqueta"></div><h3></h3><p></p></div>`;
-    c.querySelector('.etiqueta').textContent = p.dia + ' · 20:00';
-    if (esHoy) c.querySelector('.etiqueta').insertAdjacentHTML('beforeend', '<span class="chip">Hoy</span>');
-    c.querySelector('h3').textContent = p.titulo || '';
-    c.querySelector('p').textContent = p.detalle || '';
-    plan.appendChild(c);
-  });
+  pintarPlan();
   $('#cuota').textContent = D.cuota;
   $('#cuota-acl').textContent = D.cuota_aclaracion;
   const pagar = $('#btn-pagar');
@@ -290,7 +324,7 @@ function pintarDatos() {
   ].filter(Boolean);
   $('#links').innerHTML = '<div class="etiqueta" style="margin-bottom:4px">Contacto</div>' + links.map(l =>
     `<a href="${esc(l.u)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${l.i}</svg><span>${esc(l.t)}<small>${esc(l.s)}</small></span></a>`).join('');
-  if (esAdmin && !panelEditando) llenarEditor();
+  if (esAdmin) llenarEditor();
 }
 fetch('datos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { JSON_ = j; recomponer(); }).catch(() => {});
 
@@ -343,24 +377,46 @@ $('#p-pagos').addEventListener('click', async e => {
     }
   } catch (err) { fallo(err); }
 });
+let semEdit = null, avisoEditando = false;
 function llenarEditor() {
-  $('#e-aviso').value = D.aviso || '';
-  $('#e-semana').value = D.semana || '';
-  const dias = ['Lunes', 'Martes', 'Jueves'];
-  $('#e-plan').innerHTML = dias.map((d, i) => {
-    const p = (D.plan || []).find(x => x.dia === d) || {};
-    return `<label class="etiqueta" for="e-t${i}">${d}</label>
+  if (!avisoEditando) $('#e-aviso').value = D.aviso || '';
+  if (panelEditando) return;
+  if (!semEdit) semEdit = semanaActual();
+  const lista = [0, 1, 2, 3].map(k => sumarDias(semanaActual(), 7 * k));
+  if (!lista.includes(semEdit)) semEdit = lista[0];
+  botonesSemana($('#e-semsel'), semEdit, lista, l => {
+    if (panelEditando && !confirmarCambio()) return;
+    semEdit = l; panelEditando = false; llenarEditor();
+  });
+  const plan = planDe(semEdit) || [];
+  $('#e-plan').innerHTML = DIAS_PLAN.map(([d, off], i) => {
+    const p = plan.find(x => x.dia === d) || {};
+    return `<label class="etiqueta" for="e-t${i}">${d} ${diaMes(sumarDias(semEdit, off))}</label>
       <input type="text" id="e-t${i}" placeholder="Título (ej. Pasadas)" value="${esc(p.titulo || '')}">
       <textarea id="e-d${i}" placeholder="Qué se hace">${esc(p.detalle || '')}</textarea>`;
   }).join('');
+  $('#btn-guardar-plan').textContent = `Guardar ${nombreSemana(semEdit).toLowerCase()}`;
 }
-$('#v-fabi').addEventListener('input', e => { if (e.target.closest('#e-plan, #e-aviso, #e-semana')) panelEditando = true; });
-$('#btn-guardar-plan').addEventListener('click', async () => {
-  const plan = ['Lunes', 'Martes', 'Jueves'].map((dia, i) => ({ dia, titulo: $('#e-t' + i).value.trim(), detalle: $('#e-d' + i).value.trim() })).filter(p => p.titulo || p.detalle);
+// Si cambia de semana sin guardar, avisamos con un cartel propio (sin ventanas del navegador).
+let avisoCambio = 0;
+function confirmarCambio() {
+  if (Date.now() - avisoCambio < 4000) return true;
+  avisoCambio = Date.now(); toast('No guardaste. Tocá de nuevo para descartar'); return false;
+}
+$('#e-aviso').addEventListener('input', () => { avisoEditando = true; });
+$('#e-plan').addEventListener('input', () => { panelEditando = true; });
+$('#btn-guardar-aviso').addEventListener('click', async () => {
   try {
-    await setDoc(doc(db, 'config', 'app'), { aviso: $('#e-aviso').value.trim(), semana: $('#e-semana').value.trim(), plan }, { merge: true });
+    await setDoc(doc(db, 'config', 'app'), { aviso: $('#e-aviso').value.trim() }, { merge: true });
+    avisoEditando = false; toast('Aviso guardado ⚡');
+  } catch (err) { fallo(err); }
+});
+$('#btn-guardar-plan').addEventListener('click', async () => {
+  const plan = DIAS_PLAN.map(([dia], i) => ({ dia, titulo: $('#e-t' + i).value.trim(), detalle: $('#e-d' + i).value.trim() })).filter(p => p.titulo || p.detalle);
+  try {
+    await setDoc(doc(db, 'config', 'app'), { semanas: { [semEdit]: plan } }, { merge: true });
     panelEditando = false;
-    toast('Guardado. Ya lo ve todo el equipo ⚡');
+    toast(`${nombreSemana(semEdit)}: guardada ⚡`);
   } catch (err) { fallo(err); }
 });
 
